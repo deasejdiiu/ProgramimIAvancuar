@@ -1,0 +1,90 @@
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#top"><span class="brand-mark">N</span><span>NEXUS<span class="brand-period">.</span></span></a>
+    <div class="side-label">HAPËSIRA JOTE</div>
+    <a class="nav-item" href="#top" [class.active]="activePage() === 'panel'" (click)="setPage('panel')"><span>▦</span> Paneli</a>
+    <a class="nav-item" href="#tasks" [class.active]="activePage() === 'tasks'" (click)="setPage('tasks')"><span>☷</span> Detyrat <b>{{ state().pending_count }}</b></a>
+    <a class="nav-item" href="#history" [class.active]="activePage() === 'history'" (click)="setPage('history')"><span>◷</span> Historiku</a>
+    <div class="profile"><div class="avatar">NX</div><div><strong>Workspace</strong><small>Planifikuesi yt</small></div><i></i></div>
+  </aside>
+
+  <main class="main" id="top">
+    <header class="topbar"><div class="breadcrumb">Hapësira jote <span>/</span> <strong>{{ activePage() === 'panel' ? 'Paneli' : activePage() === 'tasks' ? 'Detyrat' : 'Historiku' }}</strong></div><div class="top-actions"><span class="live"><i></i> SISTEMI AKTIV</span><div class="avatar mini">NX</div></div></header>
+    @if (activePage() === 'panel') {
+    <section class="welcome"><div><div class="eyebrow"><i></i> QENDRA E PLANIFIKIMIT</div><h1>Mirë se erdhe në <em>NEXUS</em></h1><p>Organizo punët, cakto prioritetet dhe mbaj gjithçka në lëvizje.</p></div><div class="date-chip">▦ <span>{{ today | date:'EEE, d MMM y':'':'sq' }}</span></div></section>
+
+    <section class="stats">
+      <article class="stat"><div class="stat-label">NË PRITJE <span class="stat-icon violet">◷</span></div><strong>{{ state().pending_count }}</strong><small><i class="dot purple"></i> Detyra aktive</small></article>
+      <article class="stat"><div class="stat-label">TË PËRFUNDUARA <span class="stat-icon green">✓</span></div><strong>{{ state().completed_count }}</strong><small><i class="dot mint"></i> Ekzekutuar me sukses</small></article>
+      <article class="stat"><div class="stat-label">PRIORITETI I RADHËS <span class="stat-icon amber">↗</span></div><strong class="next-value">{{ state().pending.length ? '#' + state().pending[0].priority + ' · ' + priorityName(state().pending[0].priority) : 'Asnjë detyrë' }}</strong><small>Detyra që ekzekutohet e para</small></article>
+    </section>
+
+    <section class="columns">
+      <article class="card task-card" id="tasks">
+        <div class="card-head"><div><div class="kicker">RADHA E PUNËS</div><h2>Detyrat në pritje <span class="count">{{ state().pending_count }}</span></h2></div><button class="button primary" (click)="dialogOpen.set(true)"><b>＋</b> Shto detyrë</button></div>
+        <div class="list-head"><span>Të gjitha detyrat</span><small>Renditur sipas prioritetit <b>↓</b></small></div>
+        <div class="task-list">
+          @for (job of state().pending; track job.id) {
+            <div class="task-row"><div class="task-no">#{{ job.id }}</div><div class="task-info"><strong>{{ job.name }}</strong>@if (job.description) { <small>{{ job.description }}</small> }</div><span class="priority p{{ job.priority }}">{{ priorityName(job.priority) }}</span><button class="cancel" (click)="cancel(job)" [attr.aria-label]="'Anulo ' + job.name" title="Anulo detyrën">×</button></div>
+          } @empty {
+            <div class="empty"><div>✦</div><strong>Radha është e lirë</strong><span>Shto detyrën e parë për të filluar.</span></div>
+          }
+        </div>
+        <div class="list-foot"><span><i class="dot purple"></i> Prioritet i lartë</span><span>Detyrat me numër më të vogël kalojnë të parat</span></div>
+      </article>
+
+      <aside class="right-col">
+        <article class="card quick-card"><div class="kicker">VEPRIM I SHPEJTË</div><h2>Gati për radhën?</h2><p>Ekzekuto detyrën me prioritetin më të lartë.</p><button class="run-button" (click)="processNext()"><span>▶</span> Ekzekuto detyrën e radhës</button><div class="run-hint">✦ Rendi ruhet automatikisht</div></article>
+        <article class="card history-card" id="history"><div class="card-head"><div><div class="kicker">AKTIVITETI</div><h2>Ekzekutimet e fundit</h2></div><span class="history-symbol">◷</span></div>
+          @for (job of state().history.slice().reverse().slice(0, 5); track job.id) { <div class="history-row"><span class="check">✓</span><div><strong>{{ job.name }}</strong><small>Detyra #{{ job.id }} · Prioriteti {{ job.priority }}</small></div><i class="dot mint"></i></div> }
+          @if (!state().history.length) { <div class="history-empty">Ekzekutimet do të shfaqen këtu.</div> }
+        </article>
+        <div class="tip"><span>✦</span><div><strong>Këshillë e shpejtë</strong><p>Përdor prioritete të ulëta për punët që duhen bërë më parë.</p></div></div>
+      </aside>
+    </section>
+    <footer><span>© 2026 NEXUS</span><span>Planifikim më i mençur, punë më e lehtë <b>✦</b></span></footer>
+    }
+    @if (activePage() === 'tasks') {
+      <section class="welcome page-welcome"><div><div class="eyebrow"><i></i> MENAXHIMI I PUNËVE</div><h1>Detyrat</h1><p>Shiko të gjitha detyrat sipas gjendjes së tyre.</p></div><button class="button primary" (click)="dialogOpen.set(true)"><b>＋</b> Shto detyrë</button></section>
+      <article class="card full-page-card">
+        <div class="filter-tabs" role="tablist" aria-label="Filtro detyrat">
+          <button role="tab" [attr.aria-selected]="activeFilter() === 'pending'" [class.selected]="activeFilter() === 'pending'" (click)="activeFilter.set('pending')">Në pritje <span>{{ jobCount('pending') }}</span></button>
+          <button role="tab" [attr.aria-selected]="activeFilter() === 'completed'" [class.selected]="activeFilter() === 'completed'" (click)="activeFilter.set('completed')">Përfunduara <span>{{ jobCount('completed') }}</span></button>
+          <button role="tab" [attr.aria-selected]="activeFilter() === 'cancelled'" [class.selected]="activeFilter() === 'cancelled'" (click)="activeFilter.set('cancelled')">Anuluara <span>{{ jobCount('cancelled') }}</span></button>
+          <button role="tab" [attr.aria-selected]="activeFilter() === 'all'" [class.selected]="activeFilter() === 'all'" (click)="activeFilter.set('all')">Të gjitha <span>{{ jobCount('all') }}</span></button>
+        </div>
+        <div class="list-head"><span>{{ activeFilter() === 'pending' ? 'Radha e ekzekutimit' : 'Detyrat sipas gjendjes' }}</span><small>Prioritet më i lartë i pari <b>↓</b></small></div>
+        <div class="task-list">
+          @for (job of filteredJobs(); track job.id) {
+            <div class="task-row"><div class="task-no">#{{ job.id }}</div><div class="task-info"><strong>{{ job.name }}</strong>@if (job.description) { <small>{{ job.description }}</small> }</div><span class="priority p{{ job.priority }}">P{{ job.priority }} · {{ priorityName(job.priority) }}</span><span class="job-status {{ job.status }}">{{ statusName(job.status) }}</span>@if (job.status === 'pending') { <button class="cancel" (click)="cancel(job)" [attr.aria-label]="'Anulo ' + job.name" title="Anulo detyrën">×</button> }</div>
+          } @empty {
+            <div class="empty"><div>✦</div><strong>{{ activeFilter() === 'pending' ? 'Radha është e lirë' : 'S’ka detyra në këtë grup' }}</strong><span>{{ activeFilter() === 'pending' ? 'Shto detyrën e parë për të filluar.' : 'Ndrysho filtrin ose shto një detyrë të re.' }}</span></div>
+          }
+        </div>
+        <div class="list-foot"><span><i class="dot purple"></i> Gjendja e detyrave</span><span>Detyrat e përfunduara dhe të anuluara mbesin në listë.</span></div>
+      </article>
+    }
+    @if (activePage() === 'history') {
+      <section class="welcome page-welcome"><div><div class="eyebrow"><i></i> AKTIVITETI</div><h1>Historiku i ekzekutimeve</h1><p>Këtu ruhen të gjitha detyrat që janë ekzekutuar me sukses.</p></div><div class="date-chip">✓ <span>{{ state().completed_count }} të përfunduara</span></div></section>
+      <article class="card full-page-card history-full">
+        <div class="card-head"><div><div class="kicker">TË GJITHA EKZEKUTIMET</div><h2>Historiku <span class="count">{{ state().history.length }}</span></h2></div></div>
+        @for (job of state().history.slice().reverse(); track job.id) { <div class="history-row"><span class="check">✓</span><div><strong>{{ job.name }}</strong>@if (job.description) { <small>{{ job.description }}</small> }<small>Detyra #{{ job.id }} · Prioriteti {{ job.priority }}</small></div><span class="job-status completed">Përfunduar</span></div> }
+        @if (!state().history.length) { <div class="empty"><div>◷</div><strong>Ende s’ka ekzekutime</strong><span>Ekzekuto një detyrë dhe ajo do të shfaqet këtu.</span></div> }
+      </article>
+    }
+  </main>
+</div>
+
+@if (dialogOpen()) {
+  <div class="overlay" (click)="dialogOpen.set(false)" (keydown.escape)="dialogOpen.set(false)">
+    <form class="dialog" (ngSubmit)="addJob()" (click)="$event.stopPropagation()">
+      <div class="dialog-head"><div><div class="kicker">DETYRË E RE</div><h2>Shto në radhë</h2></div><button type="button" class="close" (click)="dialogOpen.set(false)">×</button></div>
+      <label for="job-name">Emri i detyrës</label><input id="job-name" name="name" [(ngModel)]="name" placeholder="p.sh. Përgatit raportin mujor" required maxlength="100">
+      <label for="job-desc">Përshkrimi <span>(opsional)</span></label><textarea id="job-desc" name="description" [(ngModel)]="description" placeholder="Shto disa detaje..." rows="3" maxlength="240"></textarea>
+      <label for="job-priority">Prioriteti</label><select id="job-priority" name="priority" [(ngModel)]="priority"><option [ngValue]="1">1 — Urgjent</option><option [ngValue]="2">2 — I lartë</option><option [ngValue]="3">3 — Normal</option><option [ngValue]="4">4 — I ulët</option><option [ngValue]="5">5 — Kur të ketë kohë</option></select>
+      @if (error()) { <div class="form-error">{{ error() }}</div> }
+      <button class="button primary submit" type="submit">Shto detyrën <span>→</span></button>
+    </form>
+  </div>
+}
+@if (toast()) { <div class="toast">{{ toast() }}</div> }

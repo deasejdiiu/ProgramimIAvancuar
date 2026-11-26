@@ -94,6 +94,37 @@ class JobScheduler:
     def pending_jobs(self) -> int:
         return self._pending_count
 
+    def pending_jobs_list(self) -> list[Job]:
+        """Kthen detyrat aktive në pritje sipas radhës së planifikuar."""
+        return sorted(
+            (
+                job for job in self._jobs.values()
+                if job.job_id not in self._cancelled_ids
+                and job.job_id not in self._processed_ids
+            ),
+            key=lambda job: (job.priority, job.job_id),
+        )
+
+    def jobs_snapshot(self) -> list[tuple[Job, str]]:
+        """Kthen të gjitha detyrat me gjendjen aktuale."""
+        jobs = []
+        for job in self._jobs.values():
+            if job.job_id in self._processed_ids:
+                status = "completed"
+            elif job.job_id in self._cancelled_ids:
+                status = "cancelled"
+            else:
+                status = "pending"
+            jobs.append((job, status))
+        return sorted(
+            jobs,
+            key=lambda item: (
+                {"pending": 0, "completed": 1, "cancelled": 2}[item[1]],
+                item[0].priority if item[1] == "pending" else -item[0].job_id,
+                item[0].job_id,
+            ),
+        )
+
     def execution_history(self) -> list[Job]:
         return self._execution_history.copy()
 

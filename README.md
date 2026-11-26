@@ -105,6 +105,13 @@ projekti-v1/
 │
 ├── docs/
 │   └── algorithm_analysis.md
+├── frontend/              # Ndërfaqja Angular
+│   ├── src/
+│   └── package.json
+├── web/
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
 │
 ├── README.md
 ├── requirements.txt
@@ -144,6 +151,24 @@ Për ekzekutimin e demonstrimit të Job Scheduler:
 ```bash
 python -m src.main_jobSch
 ```
+
+Për ta hapur ndërfaqen Angular të NEXUS, përdor dy terminale të VS Code.
+
+Terminali i parë, nga folderi kryesor `projekti-v1`, nis API-n Python:
+
+```bash
+python -m src.web_app
+```
+
+Në terminalin e dytë:
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Pastaj hape `http://localhost:4200` në shfletues. Ndërfaqja mundëson shtimin, anulimin dhe ekzekutimin e detyrave, si dhe shfaqjen e historikut. Për t'i ndalur serverët, shtyp `Ctrl+C` në secilin terminal.
 
 ## Testimi automatik
 
