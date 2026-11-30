@@ -1,12 +1,14 @@
-"""Ndërfaqe web për demonstrimin e NEXUS pa varësi shtesë."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from pathlib import Path
 from urllib.parse import urlparse
 
 from src.job_scheduler import JobScheduler
 
 
+ROOT = Path(__file__).resolve().parent.parent
+WEB_DIR = ROOT / "web"
 scheduler = JobScheduler()
 
 
@@ -30,22 +32,25 @@ class NexusHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        if path == "/":
-            return self.send_json({"message": "NEXUS API është aktive. Hape frontend-in Angular në http://localhost:4200."})
         if path == "/api/state":
             return self.send_json({
                 "pending": [job_to_dict(j) for j in scheduler.pending_jobs_list()],
-                "jobs": [
-                    {**job_to_dict(job), "status": status}
-                    for job, status in scheduler.jobs_snapshot()
-                ],
                 "history": [job_to_dict(j) for j in scheduler.execution_history()],
                 "pending_count": scheduler.pending_jobs(),
                 "completed_count": len(scheduler.execution_history()),
-                "is_empty": scheduler.is_empty(),
             })
 
-        self.send_json({"error": "Rruga nuk u gjet."}, 404)
+        file_path = WEB_DIR / ("index.html" if path == "/" else path.lstrip("/"))
+        if not file_path.is_file() or WEB_DIR not in file_path.resolve().parents:
+            self.send_error(404)
+            return
+        content_type = "text/css; charset=utf-8" if file_path.suffix == ".css" else "text/javascript; charset=utf-8"
+        body = file_path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_POST(self):
         path = urlparse(self.path).path
